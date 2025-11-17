@@ -1,0 +1,79 @@
+mysql:
+  image: mysql:8.0
+  storage: 5Gi
+  rootPassword: root            # demo; use a k8s Secret in prod
+  database: carrental
+
+backend:
+  image: chandanarajasri/carrental-backend1:v1
+  replicas: 2
+  port: 8081                    # backend Dockerfile EXPOSE 8081
+  serviceType: NodePort
+  nodePort: 30083
+  imagePullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: "250m"
+      memory: "256Mi"
+    limits:
+      cpu: "1000m"
+      memory: "1Gi"
+  livenessProbe:
+    httpGet:
+      path: /actuator/health
+      port: 8081
+    initialDelaySeconds: 30
+    periodSeconds: 20
+  readinessProbe:
+    httpGet:
+      path: /actuator/health
+      port: 8081
+    initialDelaySeconds: 10
+    periodSeconds: 10
+
+frontend:
+  image: chandanarajasri/carrental-frontend1:v1
+  replicas: 2
+  port: 80                       # nginx default
+  serviceType: NodePort
+  nodePort: 30082
+  imagePullPolicy: IfNotPresent
+  resources:
+    requests:
+      cpu: "100m"
+      memory: "128Mi"
+    limits:
+      cpu: "500m"
+      memory: "512Mi"
+  livenessProbe:
+    httpGet:
+      path: /
+      port: 80
+    initialDelaySeconds: 15
+    periodSeconds: 15
+  readinessProbe:
+    httpGet:
+      path: /
+      port: 80
+    initialDelaySeconds: 5
+    periodSeconds: 10
+
+ingress:
+  enabled: true
+  host: carrental.local
+  path: /
+  tls:
+    enabled: false
+
+autoscaling:
+  backend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 60
+
+  frontend:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 60
